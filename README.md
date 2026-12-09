@@ -112,31 +112,31 @@ The retrieved information helps provide context for incident investigation. AI-g
 
 The dashboard provides an overview of incident activity and application information.
 
-![OpsPilot AI Dashboard](Screenshots/01-Dashboard/REPLACE_WITH_EXACT_DASHBOARD_FILENAME.png)
+![OpsPilot AI Dashboard](Screenshots/01-Dashboard/REPLACE_WITH_ACTUAL_FILENAME)
 
 ### 2. New Incident
 
 Users can enter incident details, select the affected service, specify business impact, and initiate AI-assisted investigation.
 
-![OpsPilot AI New Incident](Screenshots/02-New-Incident/REPLACE_WITH_EXACT_NEW_INCIDENT_FILENAME.png)
+![OpsPilot AI New Incident](Screenshots/02-New-Incident/REPLACE_WITH_ACTUAL_FILENAME)
 
 ### 3. Incident History
 
 Displays previously recorded incidents and allows users to review past investigations.
 
-![OpsPilot AI Incident History](Screenshots/03-Incident-History/REPLACE_WITH_EXACT_INCIDENT_HISTORY_FILENAME.png)
+![OpsPilot AI Incident History](Screenshots/03-Incident-History/REPLACE_WITH_ACTUAL_FILENAME)
 
 ### 4. Knowledge Base
 
 Displays the troubleshooting knowledge used by the RAG pipeline.
 
-![OpsPilot AI Knowledge Base](Screenshots/04-Knowledge-Base/REPLACE_WITH_EXACT_KNOWLEDGE_BASE_FILENAME.png)
+![OpsPilot AI Knowledge Base](Screenshots/04-Knowledge-Base/REPLACE_WITH_ACTUAL_FILENAME)
 
 ### 5. About
 
 Provides information about the application and project.
 
-![OpsPilot AI About](Screenshots/05-About/REPLACE_WITH_EXACT_ABOUT_FILENAME.png)
+![OpsPilot AI About](Screenshots/05-About/REPLACE_WITH_ACTUAL_FILENAME)
 
 ---
 
@@ -280,20 +280,10 @@ OpsPilot-AI/
 │
 ├── Screenshots/
 │   ├── 01-Dashboard/
-│   │   └── dashboard screenshot files
-│   │
 │   ├── 02-New-Incident/
-│   │   └── new incident screenshot files
-│   │
 │   ├── 03-Incident-History/
-│   │   └── incident history screenshot files
-│   │
 │   ├── 04-Knowledge-Base/
-│   │   └── knowledge base screenshot files
-│   │
 │   ├── 05-About/
-│   │   └── about screenshot files
-│   │
 │   └── opspilot_architecture.png.png
 │
 ├── data/
