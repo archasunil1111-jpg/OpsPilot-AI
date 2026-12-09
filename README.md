@@ -44,7 +44,13 @@ OpsPilot AI aims to assist technicians by organising incident details, retrievin
 | Docker | Application containerisation |
 | Git and GitHub | Version control |
 
-## How It Works
+## System Architecture
+
+The following diagram illustrates the application's architecture, RAG workflow, and Docker deployment setup.
+
+![OpsPilot AI System Architecture](Screenshots/opspilot_architecture.png)
+
+### How It Works
 
 1. **Capture:** A technician enters the incident title, description, affected service, and business impact.
 2. **Classify:** Python identifies an initial incident category.
@@ -52,43 +58,6 @@ OpsPilot AI aims to assist technicians by organising incident details, retrievin
 4. **Analyse:** The local Qwen model generates possible causes and investigation recommendations using the incident details and retrieved context.
 5. **Review:** The generated report is presented for qualified human review.
 6. **Record:** The analysis is saved in local incident history for later reference.
-
-## Architecture
-
-```text
-User
-  |
-  v
-Streamlit Interface
-  |
-  v
-Incident Classification
-  |
-  v
-Knowledge Retrieval
-  |
-  +------> ChromaDB
-  |           |
-  |           v
-  |     Technical Documents
-  |
-  v
-Retrieved Context + Incident Details
-  |
-  v
-Ollama - Qwen 2.5 3B
-  |
-  v
-AI Incident Analysis
-  |
-  v
-Structured Incident Report
-  |
-  +------> Local Incident Storage
-  |
-  v
-Human Review
-```
 
 ## Project Structure
 
@@ -108,6 +77,7 @@ OpsPilot-AI/
 |   |-- config.toml
 |
 |-- Screenshots/
+|   |-- opspilot_architecture.png
 |
 |-- data/
 |   |-- authentication_troubleshooting_guide.md
@@ -182,9 +152,7 @@ streamlit run app.py
 
 Open the application at:
 
-```text
 http://localhost:8501
-```
 
 ## Run with Docker
 
@@ -249,9 +217,7 @@ docker run --name opspilot-container -p 8501:8501 -e OLLAMA_HOST=http://host.doc
 
 Open the application at:
 
-```text
 http://localhost:8501
-```
 
 ### 6. Stop and Restart the Container
 
@@ -298,12 +264,12 @@ The data remains on the host machine when the container is stopped or removed.
 
 The Streamlit Cloud deployment provides access to the application's user interface.
 
-However, the current cloud deployment is not configured with an independently hosted Ollama model. Full AI incident analysis requires a running Ollama service and an accessible ChromaDB knowledge base.
+However, the current cloud deployment is not configured with an independently hosted Ollama inference service or a separately hosted ChromaDB knowledge base.
 
 Therefore:
 
 - The hosted link can be used to view the application interface.
-- AI analysis is intended to be run using the local setup or Docker environment.
+- Full AI incident analysis is intended to run using the local setup or Docker environment.
 - The hosted deployment should not be considered a fully independent online AI service.
 
 ## Current Knowledge Base
@@ -326,31 +292,27 @@ The prototype includes three troubleshooting documents:
 
 ### 1. Dashboard
 
-Dashboard Overview
-
-Dashboard Activity and Recent Incidents
+Dashboard overview and recent incident activity.
 
 ### 2. New Incident
 
-New Incident Input
-
-Incident Analysis Report
+Incident input and analysis report.
 
 ### 3. Incident History
 
-Incident History
+Previously saved incident analyses.
 
 ### 4. Knowledge Base
 
-Knowledge Base
+Available troubleshooting documents.
 
 ### 5. About
 
-About OpsPilot AI
+Project information, workflow, and technologies.
 
 ## Testing
 
-The prototype has been tested using sample incident scenarios:
+The prototype has been tested using sample incident scenarios.
 
 ### 1. Database Connection Failure
 
