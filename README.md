@@ -1,4 +1,5 @@
 # OpsPilot AI
+
 ### AI-Powered IT Incident Diagnosis and Troubleshooting Assistant
 
 OpsPilot AI is a local AI-assisted application designed to help IT teams organise incident information, retrieve relevant troubleshooting knowledge, explore possible technical causes, and plan structured investigation steps.
@@ -106,6 +107,8 @@ OpsPilot-AI/
 |-- .streamlit/
 |   |-- config.toml
 |
+|-- Screenshots/
+|
 |-- data/
 |   |-- authentication_troubleshooting_guide.md
 |   |-- database_troubleshooting_guide.md
@@ -115,6 +118,13 @@ OpsPilot-AI/
 The ChromaDB database and incident records are stored locally as runtime data and are excluded from version control.
 
 ## Installation and Setup
+
+### Prerequisites
+
+- Python 3.11 or compatible version.
+- Git.
+- Ollama.
+- Required Ollama models.
 
 ### 1. Clone the Repository
 
@@ -172,7 +182,9 @@ streamlit run app.py
 
 Open the application at:
 
+```text
 http://localhost:8501
+```
 
 ## Run with Docker
 
@@ -237,7 +249,9 @@ docker run --name opspilot-container -p 8501:8501 -e OLLAMA_HOST=http://host.doc
 
 Open the application at:
 
+```text
 http://localhost:8501
+```
 
 ### 6. Stop and Restart the Container
 
@@ -259,17 +273,19 @@ To remove the container after stopping it:
 docker rm opspilot-container
 ```
 
-### Persistent Storage
+## Persistent Storage
 
 Docker bind mounts preserve the application's runtime data on the host machine:
 
-- `chroma_db/`: ChromaDB vector database.
-- `incident_history.json`: Saved incident analyses.
-- `data/`: Technical knowledge documents.
+| Directory or File | Purpose |
+|---|---|
+| `chroma_db/` | ChromaDB vector database |
+| `incident_history.json` | Saved incident analyses |
+| `data/` | Technical knowledge documents |
 
 The data remains on the host machine when the container is stopped or removed.
 
-### Important Notes
+## Important Docker Notes
 
 - Ollama and its models are not included in the Docker image.
 - Ollama must be running on the host machine.
@@ -277,6 +293,18 @@ The data remains on the host machine when the container is stopped or removed.
 - The Docker image contains the application and its Python dependencies.
 - The application is accessible locally through port `8501`.
 - The Windows Command Prompt command above is intended for Docker Desktop on Windows.
+
+## Streamlit Cloud Demo
+
+The Streamlit Cloud deployment provides access to the application's user interface.
+
+However, the current cloud deployment is not configured with an independently hosted Ollama model. Full AI incident analysis requires a running Ollama service and an accessible ChromaDB knowledge base.
+
+Therefore:
+
+- The hosted link can be used to view the application interface.
+- AI analysis is intended to be run using the local setup or Docker environment.
+- The hosted deployment should not be considered a fully independent online AI service.
 
 ## Current Knowledge Base
 
@@ -297,39 +325,47 @@ The prototype includes three troubleshooting documents:
 ## Project Screenshots
 
 ### 1. Dashboard
-![Dashboard Overview](Screenshots/01-Dashboard/01-dashboard-overview.png)
 
-![Dashboard Activity and Recent Incidents](Screenshots/01-Dashboard/02-dashboard-activity-and-recent-incidents.png)
+Dashboard Overview
+
+Dashboard Activity and Recent Incidents
 
 ### 2. New Incident
-![New Incident Input](Screenshots/02-New-Incident/01-new-incident-input.png)
 
-![Incident Analysis Report](Screenshots/02-New-Incident/02-new-incident-analysis-report.png)
+New Incident Input
+
+Incident Analysis Report
 
 ### 3. Incident History
-![Incident History](Screenshots/03-Incident-History/incident-history.png)
+
+Incident History
 
 ### 4. Knowledge Base
-![Knowledge Base](Screenshots/04-Knowledge-Base/knowledge_base.png)
+
+Knowledge Base
 
 ### 5. About
-![About OpsPilot AI](Screenshots/05-About/about_project.png)
+
+About OpsPilot AI
 
 ## Testing
 
 The prototype has been tested using sample incident scenarios:
 
 ### 1. Database Connection Failure
+
 - Database connectivity incident classification.
 - Retrieval of database troubleshooting information.
 - Generation of possible causes and investigation steps.
 
 ### 2. HTTP 503 Service Unavailable
+
 - Application availability incident classification.
 - Retrieval of HTTP 503 troubleshooting information.
 - Generation of possible causes and investigation recommendations.
 
 ### 3. User Authentication Failure
+
 - Authentication and login incident classification.
 - Retrieval of authentication troubleshooting information.
 - Generation of relevant investigation recommendations.
@@ -349,6 +385,7 @@ These tests demonstrate the prototype's incident analysis, knowledge retrieval, 
 - The safety filter is a basic prototype safeguard, not a complete production safety system.
 - Model response speed depends on available hardware resources.
 - Docker containerisation does not automatically provide public internet hosting.
+- The current Streamlit Cloud deployment does not include an independently hosted Ollama inference service.
 
 ## Future Improvements
 
