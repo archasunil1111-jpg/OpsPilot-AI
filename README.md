@@ -46,11 +46,11 @@ OpsPilot AI aims to assist technicians by organising incident details, retrievin
 
 ## System Architecture
 
-The following diagram illustrates the application's architecture, RAG workflow, and Docker deployment setup.
+The following infographic illustrates the system architecture, RAG workflow, and Docker deployment setup.
 
 ![OpsPilot AI System Architecture](Screenshots/opspilot_architecture.png)
 
-### How It Works
+## How It Works
 
 1. **Capture:** A technician enters the incident title, description, affected service, and business impact.
 2. **Classify:** Python identifies an initial incident category.
@@ -78,6 +78,13 @@ OpsPilot-AI/
 |
 |-- Screenshots/
 |   |-- opspilot_architecture.png
+|   |-- 01-dashboard-overview.png
+|   |-- 02-dashboard-activity-and-recent-incidents.png
+|   |-- 01-new-incident-input.png
+|   |-- 02-new-incident-analysis-report.png
+|   |-- incident-history.png
+|   |-- knowledge_base.png
+|   |-- about_project.png
 |
 |-- data/
 |   |-- authentication_troubleshooting_guide.md
@@ -241,7 +248,7 @@ docker rm opspilot-container
 
 ## Persistent Storage
 
-Docker bind mounts preserve the application's runtime data on the host machine:
+Docker bind mounts preserve the application's runtime data on the host machine.
 
 | Directory or File | Purpose |
 |---|---|
@@ -292,23 +299,35 @@ The prototype includes three troubleshooting documents:
 
 ### 1. Dashboard
 
-Dashboard overview and recent incident activity.
+**Dashboard Overview**
+
+![OpsPilot Dashboard Overview](Screenshots/01-dashboard-overview.png)
+
+**Dashboard Activity and Recent Incidents**
+
+![OpsPilot Dashboard Activity](Screenshots/02-dashboard-activity-and-recent-incidents.png)
 
 ### 2. New Incident
 
-Incident input and analysis report.
+**New Incident Input**
+
+![OpsPilot New Incident Input](Screenshots/01-new-incident-input.png)
+
+**Incident Analysis Report**
+
+![OpsPilot Incident Analysis](Screenshots/02-new-incident-analysis-report.png)
 
 ### 3. Incident History
 
-Previously saved incident analyses.
+![OpsPilot Incident History](Screenshots/incident-history.png)
 
 ### 4. Knowledge Base
 
-Available troubleshooting documents.
+![OpsPilot Knowledge Base](Screenshots/knowledge_base.png)
 
 ### 5. About
 
-Project information, workflow, and technologies.
+![About OpsPilot AI](Screenshots/about_project.png)
 
 ## Testing
 
