@@ -1,0 +1,18 @@
+
+# Python environment and cache
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Git
+.git/
+
+# Local databases and personal records
+chroma_db/
+incident_history.json
+
+# Secrets
+.env
+.env.*
+.streamlit/secrets.toml

@@ -1,7 +1,27 @@
+
+# Python virtual environments
 venv/
+.venv/
+
+# Python cache
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+
+# Environment variables and secrets
 .env
+.env.*
 .streamlit/secrets.toml
+
+# Local databases and incident records
 chroma_db/
 incident_history.json
+
+# Docker
+.docker/
+
+# Editor and operating system files
+.vscode/
+.DS_Store
+Thumbs.db
+app_backup.py

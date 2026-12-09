@@ -1,9 +1,11 @@
-
 import os
 import re
-import hashlib
 
 import ollama
+import os
+
+OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+ollama_client = ollama.Client(host=OLLAMA_HOST)
 import chromadb
 import pymupdf
 
@@ -19,6 +21,12 @@ collection = client.get_or_create_collection(
 )
 
 
+def _notify(progress_callback, message):
+    """Send a real execution update to the calling application."""
+    if progress_callback is not None:
+        progress_callback(message)
+
+
 # -----------------------------------
 # 2. Extract Text from Documents
 # -----------------------------------
@@ -32,7 +40,6 @@ def extract_text(file_path):
         )
 
     if file_path.lower().endswith(".pdf"):
-
         document = pymupdf.open(file_path)
 
         try:
@@ -40,26 +47,17 @@ def extract_text(file_path):
                 page.get_text()
                 for page in document
             ]
-
             return "\n\n".join(pages)
 
         finally:
             document.close()
 
     elif file_path.lower().endswith(".md"):
-
-        with open(
-            file_path,
-            "r",
-            encoding="utf-8"
-        ) as file:
-
+        with open(file_path, "r", encoding="utf-8") as file:
             return file.read()
 
     else:
-        raise ValueError(
-            "Unsupported document format."
-        )
+        raise ValueError("Unsupported document format.")
 
 
 # -----------------------------------
@@ -83,17 +81,11 @@ def split_text(text, chunk_size=900, overlap=120):
     current_section = "General"
 
     for paragraph in paragraphs:
-
-        # Identify Markdown headings.
-        heading_match = re.match(
-            r"^#{1,6}\s+(.+)",
-            paragraph
-        )
+        heading_match = re.match(r"^#{1,6}\s+(.+)", paragraph)
 
         if heading_match:
             current_section = heading_match.group(1).strip()
 
-        # Keep the section heading in the chunk.
         if heading_match and not current_chunk.strip():
             current_chunk = paragraph
             continue
@@ -105,27 +97,19 @@ def split_text(text, chunk_size=900, overlap=120):
         )
 
         if len(candidate) <= chunk_size:
-
             current_chunk = candidate
-
         else:
-
             if current_chunk.strip():
-
                 chunks.append({
                     "content": current_chunk.strip(),
                     "section": current_section
                 })
 
-            # Handle unusually long paragraphs.
             if len(paragraph) > chunk_size:
-
                 start = 0
 
                 while start < len(paragraph):
-
                     end = start + chunk_size
-
                     piece = paragraph[start:end].strip()
 
                     if piece:
@@ -137,13 +121,10 @@ def split_text(text, chunk_size=900, overlap=120):
                     start += chunk_size - overlap
 
                 current_chunk = ""
-
             else:
-
                 current_chunk = paragraph
 
     if current_chunk.strip():
-
         chunks.append({
             "content": current_chunk.strip(),
             "section": current_section
@@ -157,9 +138,9 @@ def split_text(text, chunk_size=900, overlap=120):
 # -----------------------------------
 
 def create_embedding(text):
-    """Generate embeddings using the local Ollama model."""
+    """Generate an embedding using the local Ollama model."""
 
-    response = ollama.embed(
+    response = ollama_client.embed(
         model="nomic-embed-text",
         input=text
     )
@@ -200,15 +181,11 @@ def add_document(file_path):
     print(f"Creating embeddings for {filename}...")
 
     for index, chunk in enumerate(chunks):
-
         content = chunk["content"]
-
         embedding = create_embedding(content)
 
         ids.append(f"{filename}_{index}")
-
         documents.append(content)
-
         embeddings.append(embedding)
 
         metadatas.append({
@@ -239,7 +216,6 @@ def process_knowledge_documents():
     data_folder = "data"
 
     if not os.path.isdir(data_folder):
-
         raise FileNotFoundError(
             "The data folder was not found."
         )
@@ -251,23 +227,16 @@ def process_knowledge_documents():
     ]
 
     if not supported_files:
-
         print("No Markdown or PDF documents found.")
-
         return
 
     print("\nProcessing knowledge documents...")
 
     for filename in sorted(supported_files):
-
-        file_path = os.path.join(
-            data_folder,
-            filename
-        )
+        file_path = os.path.join(data_folder, filename)
 
         print(f"\nProcessing: {filename}")
 
-        # Remove previous chunks for this document.
         old_results = collection.get(
             where={"source": filename}
         )
@@ -275,57 +244,76 @@ def process_knowledge_documents():
         old_ids = old_results["ids"]
 
         if old_ids:
-
             collection.delete(ids=old_ids)
-
             print("Removed previous document chunks.")
 
-        # Add updated document content.
         add_document(file_path)
 
     print("\nAll knowledge documents processed.")
-
-    print(
-        "Total knowledge chunks:",
-        collection.count()
-    )
+    print("Total knowledge chunks:", collection.count())
 
 
 # -----------------------------------
 # 7. Search the Knowledge Base
 # -----------------------------------
 
-def search_knowledge(query, results_count=3):
+def search_knowledge(
+    query,
+    results_count=3,
+    progress_callback=None
+):
     """
-    Search for relevant knowledge using semantic similarity.
+    Search the local knowledge base using semantic similarity.
 
-    Returns content, source, chunk number, section,
-    and ChromaDB distance for each retrieved result.
+    progress_callback is optional. When supplied, it receives
+    updates at the actual query-embedding and ChromaDB-search stages.
+
+    Returns content, source, chunk number, section and distance.
     """
 
     if not query or not query.strip():
+        _notify(progress_callback, "Search skipped: the query is empty.")
         return []
 
     total_chunks = collection.count()
 
     if total_chunks == 0:
+        _notify(
+            progress_callback,
+            "ChromaDB collection is empty. No evidence can be retrieved."
+        )
         return []
+
+    _notify(
+        progress_callback,
+        "Generating the incident-query embedding with nomic-embed-text..."
+    )
 
     query_embedding = create_embedding(query)
 
+    _notify(
+        progress_callback,
+        "Incident-query embedding generated successfully."
+    )
+
+    _notify(
+        progress_callback,
+        f"Searching {total_chunks} stored knowledge chunks in ChromaDB..."
+    )
+
     results = collection.query(
         query_embeddings=[query_embedding],
-
-        n_results=min(
-            results_count,
-            total_chunks
-        ),
-
+        n_results=min(results_count, total_chunks),
         include=[
             "documents",
             "metadatas",
             "distances"
         ]
+    )
+
+    _notify(
+        progress_callback,
+        "ChromaDB similarity search completed. Processing retrieved matches..."
     )
 
     retrieved_chunks = []
@@ -339,29 +327,18 @@ def search_knowledge(query, results_count=3):
         metadatas,
         distances
     ):
-
         retrieved_chunks.append({
-
             "content": document,
-
-            "source": metadata.get(
-                "source",
-                "Unknown"
-            ),
-
-            "chunk": metadata.get(
-                "chunk",
-                -1
-            ),
-
-            "section": metadata.get(
-                "section",
-                "General"
-            ),
-
+            "source": metadata.get("source", "Unknown"),
+            "chunk": metadata.get("chunk", -1),
+            "section": metadata.get("section", "General"),
             "distance": distance
-
         })
+
+    _notify(
+        progress_callback,
+        f"Retrieved {len(retrieved_chunks)} relevant knowledge chunk(s)."
+    )
 
     return retrieved_chunks
 
@@ -380,26 +357,15 @@ def test_retrieval(query, test_name):
     )
 
     if not results:
-
         print("No results found.")
-
         return
 
-    for index, result in enumerate(
-        results,
-        start=1
-    ):
-
+    for index, result in enumerate(results, start=1):
         print(f"\nResult {index}")
-
         print("Source:", result["source"])
-
         print("Section:", result["section"])
-
         print("Chunk:", result["chunk"])
-
         print("Distance:", result["distance"])
-
         print("Content:", result["content"])
 
 

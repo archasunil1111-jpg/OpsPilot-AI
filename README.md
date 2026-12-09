@@ -25,6 +25,7 @@ OpsPilot AI aims to assist technicians by organising incident details, retrievin
 - Downloadable Markdown incident reports.
 - Local AI inference without a paid external LLM API.
 - Human review emphasis before production-changing actions.
+- Docker-based application deployment.
 
 ## Technology Stack
 
@@ -39,6 +40,7 @@ OpsPilot AI aims to assist technicians by organising incident details, retrievin
 | PyMuPDF | PDF text extraction |
 | Pandas | Data handling |
 | Plotly | Dashboard visualisations |
+| Docker | Application containerisation |
 | Git and GitHub | Version control |
 
 ## How It Works
@@ -92,20 +94,25 @@ Human Review
 ```text
 OpsPilot-AI/
 |
-├── app.py
-├── knowledge_base.py
-├── incident_storage.py
-├── requirements.txt
-├── README.md
-├── .gitignore
+|-- app.py
+|-- knowledge_base.py
+|-- incident_storage.py
+|-- requirements.txt
+|-- Dockerfile
+|-- .dockerignore
+|-- .gitignore
+|-- README.md
 |
-└── data/
-    ├── authentication_troubleshooting_guide.md
-    ├── database_troubleshooting_guide.md
-    └── incident_troubleshooting_guide.md
+|-- .streamlit/
+|   |-- config.toml
+|
+|-- data/
+|   |-- authentication_troubleshooting_guide.md
+|   |-- database_troubleshooting_guide.md
+|   |-- incident_troubleshooting_guide.md
 ```
 
-The ChromaDB database and incident records are stored locally by the application and are not intended to be shared as generated runtime data.
+The ChromaDB database and incident records are stored locally as runtime data and are excluded from version control.
 
 ## Installation and Setup
 
@@ -122,9 +129,9 @@ cd OpsPilot-AI
 python -m venv venv
 ```
 
-Activate it on Windows:
+Activate it on Windows Command Prompt:
 
-```bash
+```cmd
 venv\Scripts\activate
 ```
 
@@ -134,7 +141,7 @@ venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 4. Install Ollama Models
+### 4. Install Ollama
 
 Install Ollama from:
 
@@ -155,7 +162,7 @@ Ensure Ollama is running before starting the application.
 python knowledge_base.py
 ```
 
-This processes supported technical documents from the local `data/` directory and prepares the knowledge base for retrieval.
+This processes supported Markdown and PDF documents from the local `data/` directory and prepares the ChromaDB collection for retrieval.
 
 ### 6. Run the Application
 
@@ -163,7 +170,113 @@ This processes supported technical documents from the local `data/` directory an
 streamlit run app.py
 ```
 
-The application will open in your browser.
+Open the application at:
+
+http://localhost:8501
+
+## Run with Docker
+
+OpsPilot AI can also run inside a Docker container. The Streamlit application runs in Docker, while Ollama runs on the host machine and provides local LLM inference.
+
+### Prerequisites
+
+- Docker Desktop with the WSL 2 backend.
+- Ollama installed and running on the host machine.
+- Required Ollama models downloaded.
+- Python installed for initial knowledge-base preparation.
+
+### 1. Install Ollama Models
+
+```bash
+ollama pull qwen2.5:3b
+ollama pull nomic-embed-text
+```
+
+### 2. Clone the Repository
+
+```bash
+git clone https://github.com/archasunil1111-jpg/OpsPilot-AI.git
+cd OpsPilot-AI
+```
+
+### 3. Prepare the Knowledge Base
+
+Install the Python dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Initialize the knowledge base:
+
+```bash
+python knowledge_base.py
+```
+
+Create an empty incident history file if it does not already exist.
+
+On Windows Command Prompt:
+
+```cmd
+if not exist incident_history.json echo []>incident_history.json
+```
+
+### 4. Build the Docker Image
+
+```bash
+docker build -t opspilot-ai .
+```
+
+### 5. Run the Container
+
+On Windows Command Prompt:
+
+```cmd
+docker run --name opspilot-container -p 8501:8501 -e OLLAMA_HOST=http://host.docker.internal:11434 -v "%cd%\chroma_db:/app/chroma_db" -v "%cd%\incident_history.json:/app/incident_history.json" -v "%cd%\data:/app/data" opspilot-ai
+```
+
+Open the application at:
+
+http://localhost:8501
+
+### 6. Stop and Restart the Container
+
+Stop the running container:
+
+```bash
+docker stop opspilot-container
+```
+
+Start it again:
+
+```bash
+docker start opspilot-container
+```
+
+To remove the container after stopping it:
+
+```bash
+docker rm opspilot-container
+```
+
+### Persistent Storage
+
+Docker bind mounts preserve the application's runtime data on the host machine:
+
+- `chroma_db/`: ChromaDB vector database.
+- `incident_history.json`: Saved incident analyses.
+- `data/`: Technical knowledge documents.
+
+The data remains on the host machine when the container is stopped or removed.
+
+### Important Notes
+
+- Ollama and its models are not included in the Docker image.
+- Ollama must be running on the host machine.
+- Docker connects to the host Ollama service through `host.docker.internal`.
+- The Docker image contains the application and its Python dependencies.
+- The application is accessible locally through port `8501`.
+- The Windows Command Prompt command above is intended for Docker Desktop on Windows.
 
 ## Current Knowledge Base
 
@@ -183,7 +296,7 @@ The prototype includes three troubleshooting documents:
 
 ## Testing
 
-The prototype has been tested using three sample incident scenarios:
+The prototype has been tested using sample incident scenarios:
 
 ### 1. Database Connection Failure
 - Database connectivity incident classification.
@@ -200,6 +313,8 @@ The prototype has been tested using three sample incident scenarios:
 - Retrieval of authentication troubleshooting information.
 - Generation of relevant investigation recommendations.
 
+Docker execution was also tested locally, including AI-generated incident analysis, incident-history persistence, and ChromaDB persistence.
+
 These tests demonstrate the prototype's incident analysis, knowledge retrieval, report generation, and incident history workflow.
 
 ## Limitations
@@ -212,6 +327,7 @@ These tests demonstrate the prototype's incident analysis, knowledge retrieval, 
 - AI-generated recommendations require qualified technician verification.
 - The safety filter is a basic prototype safeguard, not a complete production safety system.
 - Model response speed depends on available hardware resources.
+- Docker containerisation does not automatically provide public internet hosting.
 
 ## Future Improvements
 
@@ -220,6 +336,7 @@ These tests demonstrate the prototype's incident analysis, knowledge retrieval, 
 - More comprehensive validation and safety controls.
 - Automated evaluation of diagnosis quality.
 - Integration with authorised IT service management platforms.
+- Further deployment and infrastructure improvements.
 
 ## Responsible AI and Human Oversight
 
@@ -232,4 +349,4 @@ Its output should not be treated as a confirmed root-cause diagnosis. Technician
 **Project:** OpsPilot AI  
 **Version:** 2.2  
 **Type:** Individual AI Project  
-**Execution:** Local AI Workspace
+**Execution:** Local AI Workspace with Docker Support

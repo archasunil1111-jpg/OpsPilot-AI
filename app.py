@@ -1,4 +1,8 @@
+import ollama
+import os
 
+OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+ollama_client = ollama.Client(host=OLLAMA_HOST)
 import re
 import textwrap
 from pathlib import Path
@@ -159,8 +163,6 @@ render_markdown(
         display: inline-block;
     }
 
-    /* Sidebar */
-
     [data-testid="stSidebar"] {
         background: #0e171e;
         border-right: 1px solid #202e37;
@@ -286,8 +288,6 @@ render_markdown(
         margin-top: .55rem;
     }
 
-    /* Metrics */
-
     [data-testid="stMetric"] {
         background: linear-gradient(150deg,#15222a,#111b22);
         border: 1px solid #293a42;
@@ -320,8 +320,6 @@ render_markdown(
     [data-testid="stMetricDelta"] {
         color: var(--teal) !important;
     }
-
-    /* Panels */
 
     .panel {
         background: #111b22;
@@ -380,8 +378,6 @@ render_markdown(
         max-width: 760px;
     }
 
-    /* Inputs */
-
     div[data-testid="stForm"] {
         background: #111b22;
         border: 1px solid #293b43;
@@ -407,8 +403,6 @@ render_markdown(
     div[data-testid="stTextArea"] textarea {
         min-height: 145px;
     }
-
-    /* Buttons */
 
     div.stButton > button,
     div.stFormSubmitButton > button,
@@ -443,8 +437,6 @@ render_markdown(
         color: #f0f7f5;
         border-color: #4a6a6a;
     }
-
-    /* Tables, charts and expanders */
 
     [data-testid="stDataFrame"],
     [data-testid="stTable"] {
@@ -530,6 +522,11 @@ def section_heading(title):
         f'<div class="section-heading">{title}</div>',
         unsafe_allow_html=True
     )
+
+
+def log_execution_step(status_container, message):
+    """Display a technical execution update in the live execution log."""
+    status_container.write(f"• {message}")
 
 
 def load_incident_dataframe():
@@ -631,7 +628,6 @@ def classify_incident(
             "token validation, session management and MFA availability."
         )
 
-    # HTTP 503 is recognised for Website and Application.
     if (
         "503" in combined_text
         and affected_service in ["Website", "Application", "Other"]
@@ -840,7 +836,6 @@ def build_final_report(
 
     report = []
 
-    # Build a confirmed-facts summary from the supplied incident.
     summary = (
         f"The reported incident is **{incident_title}**. "
         f"{description.strip()} "
@@ -1022,7 +1017,7 @@ def show_dashboard():
 
             st.plotly_chart(
                 chart,
-                use_container_width=True,
+                width="stretch",
                 config={"displayModeBar": False}
             )
 
@@ -1097,7 +1092,7 @@ def show_dashboard():
 
             st.plotly_chart(
                 chart,
-                use_container_width=True,
+                width="stretch",
                 config={"displayModeBar": False}
             )
 
@@ -1164,7 +1159,7 @@ def show_dashboard():
 
             st.plotly_chart(
                 chart,
-                use_container_width=True,
+                width="stretch",
                 config={"displayModeBar": False}
             )
 
@@ -1210,7 +1205,7 @@ def show_dashboard():
 
         st.dataframe(
             recent_display,
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -1282,7 +1277,7 @@ def show_new_incident_page():
         submitted = st.form_submit_button(
             "Analyse incident",
             type="primary",
-            use_container_width=True
+            width="stretch"
         )
 
     if not submitted:
@@ -1293,7 +1288,6 @@ def show_new_incident_page():
 
         return
 
-    # Validate and clean the two independent fields.
     incident_title = incident_title.strip()
     description = description.strip()
 
@@ -1305,7 +1299,6 @@ def show_new_incident_page():
 
         return
 
-    # Do not combine the title and description in the saved title.
     severity = impact
 
     incident_category, investigation_focus = classify_incident(
@@ -1336,6 +1329,35 @@ Service Status: Unknown unless explicitly confirmed.
 
     render_markdown("---")
     section_heading("AI incident analysis")
+
+    # --------------------------------------------------------
+    # LIVE TECHNICAL EXECUTION LOG
+    # --------------------------------------------------------
+
+    execution_status = st.status(
+        "OpsPilot AI | Technical execution",
+        expanded=True
+    )
+
+    log_execution_step(
+        execution_status,
+        "Incident received. Python captured the submitted incident details."
+    )
+
+    log_execution_step(
+        execution_status,
+        f"Incident classified as: {incident_category}."
+    )
+
+    log_execution_step(
+        execution_status,
+        f"Initial severity recorded as: {severity}."
+    )
+
+    log_execution_step(
+        execution_status,
+        "Preparing the incident query for semantic knowledge retrieval."
+    )
 
     try:
 
@@ -1405,25 +1427,58 @@ Find technical information about possible causes,
 investigation steps, evidence requirements and troubleshooting.
 """
 
-        with st.spinner("Searching the technical knowledge base..."):
+        log_execution_step(
+            execution_status,
+            "Incident retrieval query prepared successfully."
+        )
 
-            retrieved_results = search_knowledge(
-                retrieval_query,
-                results_count=3
+        # ----------------------------------------------------
+        # KNOWLEDGE BASE RETRIEVAL
+        # ----------------------------------------------------
+
+        def retrieval_progress(message):
+            log_execution_step(
+                execution_status,
+                message
             )
+
+        retrieved_results = search_knowledge(
+            retrieval_query,
+            results_count=3,
+            progress_callback=retrieval_progress
+        )
+
+        log_execution_step(
+            execution_status,
+            "Knowledge retrieval stage completed."
+        )
 
         # ----------------------------------------------------
         # KNOWLEDGE CONTEXT
         # ----------------------------------------------------
 
-        knowledge_parts = []
+        with st.status(
+            "Preparing the investigation...",
+            expanded=True
+        ) as preparation_status:
 
-        if retrieved_results:
+            preparation_status.write(
+                "Organising retrieved evidence and incident details..."
+            )
 
-            for index, result in enumerate(retrieved_results, start=1):
+            log_execution_step(
+                execution_status,
+                "Python is organising retrieved evidence and incident details."
+            )
 
-                knowledge_parts.append(
-                    f"""
+            knowledge_parts = []
+
+            if retrieved_results:
+
+                for index, result in enumerate(retrieved_results, start=1):
+
+                    knowledge_parts.append(
+                        f"""
 Evidence {index}
 
 Source: {result['source']}
@@ -1435,209 +1490,286 @@ Section: {result.get('section', 'General')}
 Content:
 {result['content']}
 """
+                    )
+
+                knowledge_context = "\n".join(knowledge_parts)
+
+            else:
+
+                knowledge_context = (
+                    "No relevant technical knowledge was retrieved. "
+                    "Do not invent knowledge-base references."
                 )
 
-            knowledge_context = "\n".join(knowledge_parts)
-
-        else:
-
-            knowledge_context = (
-                "No relevant technical knowledge was retrieved. "
-                "Do not invent knowledge-base references."
+            preparation_status.update(
+                label="Investigation context prepared.",
+                state="complete",
+                expanded=False
             )
+
+        log_execution_step(
+            execution_status,
+            "Knowledge context prepared for the language model."
+        )
 
         # ----------------------------------------------------
         # AI PROMPT
         # ----------------------------------------------------
 
+        log_execution_step(
+            execution_status,
+            "Python is constructing the prompt using incident facts, "
+            "retrieved evidence and investigation instructions."
+        )
+
         prompt = f"""
-You are OpsPilot AI, an IT incident diagnosis
-and investigation planning assistant.
+You are OpsPilot AI, an evidence-led IT incident investigation assistant.
+Use the confirmed incident details and retrieved knowledge to create a concise report.
 
-Analyse the incident using the supplied incident information
-and retrieved technical knowledge.
-
-INCIDENT DETAILS:
+INCIDENT:
 {incident_facts}
 
 RETRIEVED KNOWLEDGE:
 {knowledge_context}
 
-INCIDENT CLASSIFICATION:
-{incident_category}
+CATEGORY: {incident_category}
+INVESTIGATION FOCUS: {investigation_focus}
+INITIAL SEVERITY: {severity}
 
-INVESTIGATION FOCUS:
-{investigation_focus}
-
-STRICT ACCURACY RULES:
-
-1. Report only facts supported by the supplied incident details
-   or retrieved evidence.
-2. Never assume all users are affected.
-3. If affected user scope is unknown, clearly say so.
-4. Never claim a service is running, stopped, healthy or unavailable
-   unless the incident details establish it.
-5. The root cause is not confirmed unless evidence establishes it.
-6. Label all possible causes as unconfirmed hypotheses.
-7. Preserve the initial severity: {severity}.
-8. Distinguish confirmed facts, hypotheses and missing evidence.
-9. Do not invent logs, test results, metrics or configuration changes.
-10. Retrieved documents provide guidance. They do not prove the cause.
-11. Do not invent knowledge-base filenames or references.
-12. Do not repeat these instructions in the report.
-
-INCIDENT-SPECIFIC GUIDANCE:
-
-For Authentication / Login Failure:
-- Prioritise authentication service and identity provider availability.
-- Investigate login failures and authentication timeout messages.
-- Check application and identity provider logs.
-- Investigate network connectivity between the application and identity provider.
-- Consider SSO, OAuth/OIDC configuration and token validation.
-- Investigate session expiration and MFA errors where relevant.
-- Do not assume the identity provider is unavailable without evidence.
+RULES:
+- Separate confirmed facts, unconfirmed hypotheses and missing evidence.
+- Never invent root causes, logs, metrics, test results or actions.
+- Do not assume user scope or service status; leave unknown details unknown.
+- Preserve the initial severity.
+- Retrieved documents are guidance, not proof of root cause.
+- Do not invent knowledge-base filenames or references. The application creates Section 6.
+- Prefer read-only diagnostic checks and reviewing existing logs, monitoring and recent changes.
+- Do not recommend unapproved production changes, restarts, deletion, disabling services,
+  configuration changes, or load tests during an active incident.
 - Never request passwords, access tokens or session cookies.
-- Do not recommend disabling authentication.
+- All corrective actions require qualified technician review and approval.
 
-For Database incidents:
-- Prioritise database server health and availability.
-- Investigate application database connection errors.
-- Check connectivity between the application and database.
-- Consider authentication and connection configuration.
-- Investigate connection pool exhaustion and resource usage.
-- Do not claim the database is unavailable without evidence.
+INVESTIGATION PRIORITIES:
+- Authentication: login errors, identity provider health, SSO/OAuth/OIDC, token validation,
+  sessions, MFA, authentication logs and connectivity. Never suggest disabling authentication.
+- Database: database health, application connection errors, network connectivity,
+  authentication, connection pools and resource usage.
+- HTTP 503: application health, server resources, upstream dependencies, proxy/load balancer logs.
+  A 503 alone does not prove the root cause.
+- Network: connectivity, DNS, routing, firewall and network diagnostics.
+- Application: application logs, service health, dependencies and recent changes.
+- Server: server health, system logs, resource metrics and service availability.
 
-For HTTP 503 incidents:
-- Investigate the reported HTTP 503 responses.
-- Consider application health, server resources and upstream dependencies.
-- Review reverse proxy or load balancer logs where applicable.
-- An HTTP 503 response alone does not establish the root cause.
-
-For Network incidents:
-- Prioritise network connectivity, DNS, routing, firewall
-  and relevant network diagnostics.
-
-For Application incidents:
-- Prioritise application logs, service health, dependencies
-  and recent changes.
-
-For Server incidents:
-- Prioritise server health, system logs, resource metrics
-  and service availability.
-
-SAFETY RULES:
-
-1. Recommend investigation before corrective action.
-2. Do not recommend immediate production restarts.
-3. Do not instruct technicians to delete data, modify production
-   configuration, disable services or perform unapproved changes.
-4. Corrective actions require qualified technician review and approval.
-5. Do not claim that any action has already been performed.
-6. Prefer diagnostic and read-only investigation steps.
-7. Do not recommend load testing during an active production incident
-   unless a qualified technician approves a controlled test.
-8. Prefer reviewing existing monitoring data, logs and recent changes.
-
-OUTPUT FORMAT:
+OUTPUT: Use exactly these Markdown headings. Do not generate Section 6.
 
 ## 1. Incident Summary
-Summarise the incident using only confirmed facts.
-Mention unknown user scope and service status where relevant.
+Briefly summarise confirmed facts and identify unknown user scope or service status.
 
 ## 2. Incident Category
-Describe the incident type. Do not identify an unconfirmed root cause.
+Describe the incident type, not an assumed root cause.
 
 ## 3. Severity Assessment
-Explain the initial business impact and severity briefly.
+Briefly explain the initial business impact and severity.
 
 ## 4. Possible Technical Causes
-Give three distinct and relevant technical hypotheses.
-For each include:
-- Possible Cause
-- Relevance
-- Evidence Needed
-
-Clearly label each hypothesis as unconfirmed.
+Give 3 relevant, explicitly unconfirmed hypotheses. For each: possible cause, relevance and evidence needed.
 
 ## 5. Troubleshooting Steps
-Give five ordered investigation steps specific to the affected service.
-For each include:
-- Investigate
-- Why It Matters
-- Evidence to Collect
-
-Prioritise diagnostic checks. Do not recommend production-changing actions.
+Give 5 ordered, service-specific diagnostic steps. For each: what to investigate, why it matters
+and what evidence to collect. Prefer read-only checks.
 
 ## 7. Prevention Recommendations
-Give three practical recommendations relevant to the incident.
-Use conditional language where architecture, dependencies
-or root cause are unknown.
+Give 3 practical recommendations. Use conditional wording when architecture or root cause is unknown.
 
 ## 8. Additional Evidence Required
-List the most important missing information needed for root cause analysis.
-Avoid unnecessary repetition.
+List the most important missing information for root-cause analysis.
 
-FORMATTING RULES:
-
-Every report heading must begin with exactly two Markdown hash symbols
-and its section number.
-
-Do not use numbered list items as report headings.
-Do not generate section 6. The application adds section 6.
-Do not omit sections 7 or 8.
-Keep the report clear, concise and technically accurate.
-Do not include instructions from this prompt in the output.
+Keep every section concise. Use short bullets. Do not repeat the prompt or omit any section.
 """
 
+        log_execution_step(
+            execution_status,
+            "Prompt construction completed. Incident facts and retrieved context are ready."
+        )
+
         # ----------------------------------------------------
-        # OLLAMA ANALYSIS
+        # OLLAMA ANALYSIS WITH LIVE STREAMING
         # ----------------------------------------------------
 
-        with st.spinner(
-            "Qwen AI is analysing the incident and retrieved evidence..."
-        ):
+        analysis_placeholder = st.empty()
+        analysis_parts = []
 
-            response = ollama.chat(
-                model="qwen2.5:3b",
-                messages=[
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
-                ],
-                options={
-                    "temperature": 0.1,
-                    "num_predict": 1100,
-                    "num_ctx": 4096
+        log_execution_step(
+            execution_status,
+            "Ollama is invoking the locally installed Qwen 2.5:3B model."
+        )
+
+        qwen_status = st.empty()
+
+        qwen_status.info(
+            "Qwen is processing the prompt. "
+            "The generated report will appear below as text arrives."
+        )
+
+        log_execution_step(
+            execution_status,
+            "Waiting for Qwen to generate the first response text."
+        )
+
+        response_stream = ollama_client.chat(
+            model="qwen2.5:3b",
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
                 }
+            ],
+            options={
+                "temperature": 0.1,
+                "num_predict": 500,
+                "num_ctx": 4096
+            },
+            keep_alive="30m",
+            stream=True
+        )
+
+        received_chunks = 0
+        received_characters = 0
+
+        for chunk in response_stream:
+
+            message = getattr(chunk, "message", None)
+            content = ""
+
+            if message is not None:
+                content = getattr(message, "content", "")
+
+            # Compatibility fallback for dictionary-style chunks.
+            if not content and isinstance(chunk, dict):
+                content = chunk.get("message", {}).get("content", "")
+
+            if content:
+
+                analysis_parts.append(content)
+
+                received_chunks += 1
+                received_characters += len(content)
+
+                # Display the actual generated response progressively.
+                analysis_placeholder.markdown(
+                    "".join(analysis_parts) + "▌"
+                )
+
+                qwen_status.info(
+                    f"Qwen is generating the report... "
+                    f"{received_chunks} text chunks received | "
+                    f"{received_characters} characters received."
+                )
+
+        analysis = "".join(analysis_parts).strip()
+
+        if not analysis:
+            raise RuntimeError(
+                "Qwen returned an empty response. "
+                "Check whether the Ollama model is available."
             )
 
-        analysis = response["message"]["content"]
+        analysis_placeholder.markdown(analysis)
+
+        qwen_status.success(
+            "Qwen completed report generation."
+        )
+
+        log_execution_step(
+            execution_status,
+            f"Qwen generation completed. {received_chunks} text chunks received."
+        )
+
+        log_execution_step(
+            execution_status,
+            "Complete AI-generated response received from Ollama."
+        )
 
         # ----------------------------------------------------
         # FINAL REPORT
         # ----------------------------------------------------
 
-        final_report = build_final_report(
-            analysis,
-            retrieved_results,
-            severity,
-            incident_category,
-            incident_title,
-            description
-        )
+        with st.status(
+            "Preparing the final investigation report...",
+            expanded=True
+        ) as report_status:
+
+            report_status.write(
+                "Organising the eight report sections..."
+            )
+
+            log_execution_step(
+                execution_status,
+                "Python is assembling the eight report sections."
+            )
+
+            log_execution_step(
+                execution_status,
+                "Applying the troubleshooting safety filter to Section 5."
+            )
+
+            final_report = build_final_report(
+                analysis,
+                retrieved_results,
+                severity,
+                incident_category,
+                incident_title,
+                description
+            )
+
+            log_execution_step(
+                execution_status,
+                "Final report assembled. Safety-filter processing completed."
+            )
+
+            report_status.update(
+                label="Final report prepared.",
+                state="complete",
+                expanded=False
+            )
 
         # ----------------------------------------------------
         # SAVE INCIDENT
         # ----------------------------------------------------
 
-        save_incident(
-            title=incident_title,
-            affected_service=affected_service,
-            severity=severity,
-            category=incident_category,
-            retrieved_count=len(retrieved_results),
-            report=final_report
+        with st.status(
+            "Saving incident to local history...",
+            expanded=True
+        ) as save_status:
+
+            save_status.write(
+                "Saving the completed investigation record..."
+            )
+
+            save_incident(
+                title=incident_title,
+                affected_service=affected_service,
+                severity=severity,
+                category=incident_category,
+                retrieved_count=len(retrieved_results),
+                report=final_report
+            )
+
+            log_execution_step(
+                execution_status,
+                "Incident report successfully saved to local incident history."
+            )
+
+            save_status.update(
+                label="Incident successfully saved.",
+                state="complete",
+                expanded=False
+            )
+
+        execution_status.update(
+            label="OpsPilot investigation completed",
+            state="complete",
+            expanded=True
         )
 
         st.success(
@@ -1679,7 +1811,7 @@ Do not include instructions from this prompt in the output.
             data=final_report,
             file_name="opspilot_incident_report.md",
             mime="text/markdown",
-            use_container_width=True
+            width="stretch"
         )
 
         # ----------------------------------------------------
@@ -1712,6 +1844,15 @@ Do not include instructions from this prompt in the output.
                 )
 
     except Exception as error:
+
+        try:
+            execution_status.update(
+                label="Investigation stopped due to an error",
+                state="error",
+                expanded=True
+            )
+        except Exception:
+            pass
 
         st.error(
             "Unable to complete incident analysis. Check whether "
@@ -1772,7 +1913,7 @@ def show_incident_history():
 
     st.dataframe(
         display,
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -2074,7 +2215,7 @@ for page, label in PAGES.items():
             if st.session_state.selected_page == page
             else "secondary"
         ),
-        use_container_width=True,
+        width="stretch",
         on_click=navigate_to,
         args=(page,)
     )
