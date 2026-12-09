@@ -4,7 +4,7 @@
 
 OpsPilot AI is a local AI-assisted application designed to help IT teams investigate technical incidents more efficiently. It organises incident information, retrieves relevant troubleshooting knowledge, identifies possible technical causes, and generates structured investigation guidance.
 
-The application combines Retrieval-Augmented Generation (RAG) with a locally running Large Language Model (LLM) to generate context-aware troubleshooting suggestions based on available knowledge-base documents.
+The application combines **Retrieval-Augmented Generation (RAG)** with a locally running **Large Language Model (LLM)** to generate context-aware troubleshooting suggestions based on available knowledge-base documents.
 
 It is designed to support IT technicians during incident investigation, not replace human decision-making.
 
@@ -108,35 +108,37 @@ The retrieved information helps provide context for incident investigation. AI-g
 
 ## Application Screenshots
 
+The application screenshots are organised into separate folders for easier navigation.
+
 ### 1. Dashboard
 
-The dashboard provides an overview of incident activity and application information.
+Provides an overview of incident activity and application information.
 
-![OpsPilot AI Dashboard](Screenshots/01-Dashboard/REPLACE_WITH_ACTUAL_FILENAME)
+[View Dashboard Screenshots](https://github.com/archasunil1111-jpg/OpsPilot-AI/tree/main/Screenshots/01-Dashboard)
 
 ### 2. New Incident
 
-Users can enter incident details, select the affected service, specify business impact, and initiate AI-assisted investigation.
+Allows users to enter incident details, select the affected service, specify business impact, and initiate AI-assisted investigation.
 
-![OpsPilot AI New Incident](Screenshots/02-New-Incident/REPLACE_WITH_ACTUAL_FILENAME)
+[View New Incident Screenshots](https://github.com/archasunil1111-jpg/OpsPilot-AI/tree/main/Screenshots/02-New-Incident)
 
 ### 3. Incident History
 
 Displays previously recorded incidents and allows users to review past investigations.
 
-![OpsPilot AI Incident History](Screenshots/03-Incident-History/REPLACE_WITH_ACTUAL_FILENAME)
+[View Incident History Screenshots](https://github.com/archasunil1111-jpg/OpsPilot-AI/tree/main/Screenshots/03-Incident-History)
 
 ### 4. Knowledge Base
 
-Displays the troubleshooting knowledge used by the RAG pipeline.
+Provides access to the troubleshooting knowledge used by the RAG pipeline.
 
-![OpsPilot AI Knowledge Base](Screenshots/04-Knowledge-Base/REPLACE_WITH_ACTUAL_FILENAME)
+[View Knowledge Base Screenshots](https://github.com/archasunil1111-jpg/OpsPilot-AI/tree/main/Screenshots/04-Knowledge-Base)
 
 ### 5. About
 
-Provides information about the application and project.
+Displays information about the application and project.
 
-![OpsPilot AI About](Screenshots/05-About/REPLACE_WITH_ACTUAL_FILENAME)
+[View About Screenshots](https://github.com/archasunil1111-jpg/OpsPilot-AI/tree/main/Screenshots/05-About)
 
 ---
 
